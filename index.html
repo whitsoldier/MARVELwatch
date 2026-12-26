@@ -1,0 +1,262 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090909">
+<title>MARVELwatch</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#090909;
+ color:white;
+ font-family:Arial,sans-serif;
+ padding-bottom:80px;
+}
+header{
+ background:#151515;
+ padding:20px;
+ border-bottom:2px solid #e62429;
+}
+.logo{font-size:27px;font-weight:900;color:#e62429}
+.logo span{color:white}
+.hero{
+ padding:30px 18px;
+ background:linear-gradient(130deg,#710d15,#111);
+}
+.hero h1{font-size:29px;margin:0 0 10px}
+.hero p{color:#ddd}
+input{
+ width:100%;padding:14px;
+ border:1px solid #444;
+ border-radius:10px;
+ background:#222;color:white;
+ font-size:16px;
+}
+nav{
+ display:flex;gap:8px;
+ overflow-x:auto;padding:14px;
+ background:#151515;
+}
+button{
+ border:0;border-radius:20px;
+ padding:11px 15px;
+ background:#333;color:white;
+ white-space:nowrap;
+}
+button.active{background:#e62429}
+h2{margin:23px 15px 14px}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;padding:0 13px;
+}
+.card{
+ background:#191919;
+ border-radius:12px;
+ overflow:hidden;
+ border:1px solid #333;
+}
+.poster{
+ height:145px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+ padding:12px;
+ font-size:19px;
+ font-weight:bold;
+ background:linear-gradient(145deg,#8b1119,#161616);
+}
+.info{padding:11px}
+.info h3{font-size:15px;margin:0 0 8px}
+.info p{font-size:12px;color:#bbb}
+.actions{display:flex;gap:5px;margin-top:12px}
+.actions button{font-size:11px;padding:9px 5px;flex:1}
+.red{background:#e62429}
+.bottom{
+ position:fixed;bottom:0;left:0;right:0;
+ background:#151515;
+ display:flex;justify-content:space-around;
+ padding:12px 3px;
+ border-top:1px solid #444;
+}
+.bottom button{background:transparent}
+.empty{padding:20px;color:#aaa}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="logo">MARVEL<span>watch</span></div>
+</header>
+
+<section class="hero">
+ <h1>Entra nel Multiverso!</h1>
+ <p>Film e serie Marvel in un unico posto.</p>
+ <input id="search" type="search" placeholder="🔎 Cerca un film o una serie">
+</section>
+
+<nav id="filters">
+ <button class="active" data-filter="Tutti">Tutti</button>
+ <button data-filter="Film">Film</button>
+ <button data-filter="Serie">Serie</button>
+ <button data-filter="Preferiti">♥ Preferiti</button>
+ <button data-filter="Cronologia">Cronologia</button>
+</nav>
+
+<h2 id="heading">🎬 Universo Marvel</h2>
+<div class="grid" id="catalog"></div>
+
+<div class="bottom">
+ <button data-bottom="Tutti">🏠 Home</button>
+ <button data-bottom="Film">🎬 Film</button>
+ <button data-bottom="Serie">📺 Serie</button>
+ <button data-bottom="Preferiti">♥ Salvati</button>
+</div>
+
+<script>
+const titles = [
+{name:"Iron Man",year:2008,type:"Film",description:"Le origini di Tony Stark."},
+{name:"L'incredibile Hulk",year:2008,type:"Film",description:"La storia di Bruce Banner."},
+{name:"Iron Man 2",year:2010,type:"Film",description:"Tony affronta una nuova minaccia."},
+{name:"Thor",year:2011,type:"Film",description:"Il dio del tuono arriva sulla Terra."},
+{name:"Captain America: Il primo Vendicatore",year:2011,type:"Film",description:"Le origini di Steve Rogers."},
+{name:"The Avengers",year:2012,type:"Film",description:"Gli eroi si riuniscono."},
+{name:"Guardiani della Galassia",year:2014,type:"Film",description:"Un gruppo di eroi protegge la galassia."},
+{name:"Avengers: Age of Ultron",year:2015,type:"Film",description:"Gli Avengers affrontano Ultron."},
+{name:"Captain America: Civil War",year:2016,type:"Film",description:"Gli eroi si dividono."},
+{name:"Doctor Strange",year:2016,type:"Film",description:"Un chirurgo scopre le arti mistiche."},
+{name:"Black Panther",year:2018,type:"Film",description:"Il re di Wakanda."},
+{name:"Avengers: Infinity War",year:2018,type:"Film",description:"Una minaccia cosmica."},
+{name:"Avengers: Endgame",year:2019,type:"Film",description:"La battaglia decisiva."},
+{name:"WandaVision",year:2021,type:"Serie",description:"Una realtà misteriosa."},
+{name:"Loki",year:2021,type:"Serie",description:"Un viaggio nel multiverso."},
+{name:"Hawkeye",year:2021,type:"Serie",description:"Una nuova avventura."},
+{name:"Moon Knight",year:2022,type:"Serie",description:"Un eroe dalle molte identità."},
+{name:"Ms. Marvel",year:2022,type:"Serie",description:"Una giovane eroina scopre i suoi poteri."},
+{name:"She-Hulk",year:2022,type:"Serie",description:"Una nuova supereroina."}
+];
+
+let current="Tutti";
+let favorites=[];
+
+try {
+ favorites=JSON.parse(localStorage.getItem("mw-favs")||"[]");
+} catch(e) {
+ favorites=[];
+}
+
+const catalog=document.getElementById("catalog");
+
+function setFilter(filter){
+ current=filter;
+ document.querySelectorAll("#filters button").forEach(button=>{
+  button.classList.toggle("active",button.dataset.filter===filter);
+ });
+ render();
+}
+
+document.querySelectorAll("#filters button").forEach(button=>{
+ button.addEventListener("click",()=>setFilter(button.dataset.filter));
+});
+
+document.querySelectorAll("[data-bottom]").forEach(button=>{
+ button.addEventListener("click",()=>setFilter(button.dataset.bottom));
+});
+
+function render(){
+ const query=document.getElementById("search").value.toLowerCase();
+
+ let list=titles.filter(item=>{
+  const matches=item.name.toLowerCase().includes(query);
+  const typeMatches=current==="Tutti"||
+   item.type===current||
+   (current==="Preferiti"&&favorites.includes(item.name))||
+   current==="Cronologia";
+  return matches&&typeMatches;
+ });
+
+ if(current==="Cronologia"){
+  list.sort((a,b)=>a.year-b.year);
+ }
+
+ document.getElementById("heading").textContent=
+ current==="Preferiti"?"♥ I tuoi preferiti":
+ current==="Cronologia"?"🕒 Ordine cronologico":
+ current==="Tutti"?"🎬 Universo Marvel":
+ "🎬 "+current+" Marvel";
+
+ catalog.replaceChildren();
+
+ if(list.length===0){
+  const empty=document.createElement("p");
+  empty.className="empty";
+  empty.textContent="Nessun risultato trovato.";
+  catalog.appendChild(empty);
+  return;
+ }
+
+ list.forEach(item=>{
+  const card=document.createElement("article");
+  card.className="card";
+
+  const poster=document.createElement("div");
+  poster.className="poster";
+  poster.textContent=item.name;
+
+  const info=document.createElement("div");
+  info.className="info";
+
+  const title=document.createElement("h3");
+  title.textContent=item.name;
+
+  const year=document.createElement("p");
+  year.textContent=item.type+" · "+item.year;
+
+  const description=document.createElement("p");
+  description.textContent=item.description;
+
+  const actions=document.createElement("div");
+  actions.className="actions";
+
+  const watch=document.createElement("button");
+  watch.className="red";
+  watch.textContent="Dove vederlo";
+  watch.addEventListener("click",()=>{
+   window.open(
+    "https://www.justwatch.com/it/search?q="+encodeURIComponent(item.name),
+    "_blank"
+   );
+  });
+
+  const fav=document.createElement("button");
+  fav.textContent=favorites.includes(item.name)?"♥ Salvato":"♡ Preferito";
+  fav.addEventListener("click",()=>{
+   if(favorites.includes(item.name)){
+    favorites=favorites.filter(name=>name!==item.name);
+   }else{
+    favorites.push(item.name);
+   }
+   try{
+    localStorage.setItem("mw-favs",JSON.stringify(favorites));
+   }catch(e){}
+   render();
+  });
+
+  actions.append(watch,fav);
+  info.append(title,year,description,actions);
+  card.append(poster,info);
+  catalog.append(card);
+ });
+}
+
+document.getElementById("search").addEventListener("input",render);
+
+render();
+</script>
+</body>
+</html>
